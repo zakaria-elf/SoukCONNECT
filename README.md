@@ -55,3 +55,9 @@ IA.md          journal d'utilisation de l'IA
 - [ ] TP6 · Tests et qualité
 - [ ] TP7 · Travail collaboratif
 - [ ] TP8 · API web et volet IA
+
+## Contribution
+
+Ce projet est réalisé en collaboration dans le cadre du module M114.
+
+Les contributions sont proposées via des branches Git et des Pull Requests afin de faciliter la revue du code et le travail collaboratif.
