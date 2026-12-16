@@ -1,0 +1,27 @@
+
+# Environnement virtuel Python
+.venv/
+venv/
+
+# Fichiers générés par Python
+__pycache__/
+*.py[cod]
+
+# Fichiers générés par les outils de test
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.scannerwork/
+
+# Secrets et configuration locale
+.env
+
+# Dépendances JavaScript
+node_modules/
+dist/
+
+# Fichiers des systèmes d'exploitation
+.DS_Store
+Thumbs.db
