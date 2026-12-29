@@ -34,6 +34,21 @@ ruff check .
 ruff format --check .
 ```
 
+## Couverture et qualité
+
+```bash
+python -m pytest --cov --cov-report=term-missing --cov-report=html
+ruff check .
+ruff format --check .
+```
+
+Le rapport HTML est disponible dans `htmlcov/index.html`. La couverture Python doit rester à au moins 80 %.
+
+### TP6 · Résultats
+
+- Couverture initiale vérifiée : 91,25 % (`126 passed`).
+- Analyse SonarQube configurée pour GitHub Actions ; les clés doivent être renseignées dans `sonar-project.properties` et le jeton `SONAR_TOKEN` ajouté aux secrets du dépôt.
+
 ## Structure du dépôt
 
 ```text
@@ -51,6 +66,6 @@ IA.md          journal d'utilisation de l'IA
 - [x] TP3 · Héritage et interfaces
 - [x] TP4 · Structures linéaires
 - [x] TP5 · Arbres et complexité
-- [ ] TP6 · Tests et qualité
+- [x] TP6 · Tests et qualité
 - [ ] TP7 · Travail collaboratif
 - [ ] TP8 · API web et volet IA
