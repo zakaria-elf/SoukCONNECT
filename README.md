@@ -1,4 +1,3 @@
-
 # SoukConnect
 
 Plateforme SaaS de vente en ligne pour les coopératives d'artisans marocains.
@@ -48,7 +47,7 @@ IA.md          journal d'utilisation de l'IA
 ## Avancement
 
 - [x] TP1 · Environnement et Git
-- [ ] TP2 · Modèle objet
+- [x] TP2 · Modèle objet
 - [ ] TP3 · Héritage et interfaces
 - [ ] TP4 · Structures linéaires
 - [ ] TP5 · Arbres et complexité
