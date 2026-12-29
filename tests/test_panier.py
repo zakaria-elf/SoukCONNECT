@@ -5,7 +5,7 @@ import pytest
 from soukconnect.client import Client
 from soukconnect.exceptions import QuantiteInvalide, StockInsuffisant
 from soukconnect.panier import Panier
-from soukconnect.produit import Produit
+from soukconnect.produit import ProduitEnStock as Produit
 
 
 @pytest.fixture

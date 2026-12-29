@@ -1,8 +1,9 @@
-"""Le produit vendu par une coopérative."""
+"""Les produits vendus par les coopératives : une hiérarchie de classes."""
 
 from __future__ import annotations
 
 import re
+from abc import ABC, abstractmethod
 from decimal import Decimal
 
 from soukconnect.cooperative import Cooperative
@@ -10,6 +11,7 @@ from soukconnect.exceptions import QuantiteInvalide, StockInsuffisant
 from soukconnect.outils import arrondir
 
 MOTIF_SKU = re.compile(r"^[A-Z]{3}-\d{2,4}$")
+DELAI_EXPEDITION_JOURS = 3
 
 
 def verifier_quantite(quantite: int) -> None:
@@ -18,25 +20,21 @@ def verifier_quantite(quantite: int) -> None:
         raise QuantiteInvalide(f"Quantité invalide : {quantite!r}")
 
 
-class Produit:
-    """Un article du catalogue dont le stock est encapsulé."""
+class Produit(ABC):
+    """Ce que tous les produits ont en commun."""
 
     def __init__(
         self,
         sku: str,
         nom: str,
         prix: Decimal,
-        stock: int = 0,
         cooperative: Cooperative | None = None,
     ):
         if not MOTIF_SKU.match(sku):
             raise ValueError(f"SKU invalide : {sku!r} (attendu : ABC-123)")
-        if isinstance(stock, bool) or not isinstance(stock, int) or stock < 0:
-            raise ValueError("Le stock initial doit être un entier positif ou nul")
         self._sku = sku
         self.nom = nom
         self.prix = prix
-        self._stock = stock
         self._cooperative = cooperative
 
     @property
@@ -66,12 +64,81 @@ class Produit:
         self._prix = arrondir(valeur)
 
     @property
+    def cooperative(self) -> Cooperative | None:
+        return self._cooperative
+
+    @property
+    @abstractmethod
+    def poids_kg(self) -> Decimal:
+        """Poids à expédier, en kilogrammes."""
+
+    @abstractmethod
+    def delai_livraison_jours(self) -> int:
+        """Nombre de jours avant réception du produit."""
+
+    def est_disponible(self, quantite: int = 1) -> bool:
+        if isinstance(quantite, bool) or not isinstance(quantite, int):
+            return False
+        return quantite > 0
+
+    def verifier_disponibilite(self, quantite: int) -> None:
+        verifier_quantite(quantite)
+        if not self.est_disponible(quantite):
+            raise StockInsuffisant(self.sku, quantite, 0)
+
+    def reserver(self, quantite: int) -> None:
+        verifier_quantite(quantite)
+        self.verifier_disponibilite(quantite)
+
+    def liberer(self, quantite: int) -> None:
+        verifier_quantite(quantite)
+
+    def valeur_stock(self) -> Decimal:
+        return Decimal("0")
+
+    def __eq__(self, autre: object) -> bool:
+        return isinstance(autre, Produit) and self._sku == autre._sku
+
+    def __hash__(self) -> int:
+        return hash(self._sku)
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(sku={self._sku!r}, nom={self._nom!r})"
+
+    def __str__(self) -> str:
+        return f"{self.nom} ({self.sku})"
+
+
+class ProduitEnStock(Produit):
+    """Produit fabriqué à l'avance et stocké."""
+
+    def __init__(
+        self,
+        sku: str,
+        nom: str,
+        prix: Decimal,
+        stock: int = 0,
+        cooperative: Cooperative | None = None,
+        poids_kg: Decimal = Decimal("1"),
+    ):
+        super().__init__(sku, nom, prix, cooperative)
+        if isinstance(stock, bool) or not isinstance(stock, int) or stock < 0:
+            raise ValueError("Le stock initial doit être un entier positif ou nul")
+        if not isinstance(poids_kg, Decimal) or poids_kg <= 0:
+            raise ValueError("Un produit physique a un poids strictement positif")
+        self._stock = stock
+        self._poids_kg = poids_kg
+
+    @property
     def stock(self) -> int:
         return self._stock
 
     @property
-    def cooperative(self) -> Cooperative | None:
-        return self._cooperative
+    def poids_kg(self) -> Decimal:
+        return self._poids_kg
+
+    def delai_livraison_jours(self) -> int:
+        return DELAI_EXPEDITION_JOURS
 
     def est_disponible(self, quantite: int = 1) -> bool:
         if isinstance(quantite, bool) or not isinstance(quantite, int):
@@ -81,11 +148,11 @@ class Produit:
     def verifier_disponibilite(self, quantite: int) -> None:
         verifier_quantite(quantite)
         if not self.est_disponible(quantite):
-            raise StockInsuffisant(self._sku, quantite, self._stock)
+            raise StockInsuffisant(self.sku, quantite, self._stock)
 
     def reserver(self, quantite: int) -> None:
-        verifier_quantite(quantite)
         self.verifier_disponibilite(quantite)
+        verifier_quantite(quantite)
         self._stock -= quantite
 
     def liberer(self, quantite: int) -> None:
@@ -93,21 +160,57 @@ class Produit:
         self._stock += quantite
 
     def reapprovisionner(self, quantite: int) -> None:
-        """La coopérative ajoute des articles fabriqués."""
         verifier_quantite(quantite)
-        self.liberer(quantite)
+        self._stock += quantite
 
-    def __eq__(self, autre: object) -> bool:
-        return isinstance(autre, Produit) and self._sku == autre._sku
-
-    def __hash__(self) -> int:
-        return hash(self._sku)
+    def valeur_stock(self) -> Decimal:
+        return self.prix * self._stock
 
     def __repr__(self) -> str:
         return (
-            f"{type(self).__name__}(sku={self._sku!r}, nom={self._nom!r}, "
-            f"prix=Decimal('{self._prix}'), stock={self._stock})"
+            f"ProduitEnStock(sku={self.sku!r}, nom={self.nom!r}, "
+            f"prix=Decimal('{self.prix}'), stock={self._stock})"
         )
 
-    def __str__(self) -> str:
-        return f"{self.nom} ({self.sku})"
+
+class ProduitSurMesure(Produit):
+    """Produit fabriqué après la commande."""
+
+    def __init__(
+        self,
+        sku: str,
+        nom: str,
+        prix: Decimal,
+        delai_fabrication_jours: int,
+        poids_kg: Decimal,
+        cooperative: Cooperative | None = None,
+    ):
+        super().__init__(sku, nom, prix, cooperative)
+        if (
+            isinstance(delai_fabrication_jours, bool)
+            or not isinstance(delai_fabrication_jours, int)
+            or delai_fabrication_jours < 1
+        ):
+            raise ValueError("Le délai de fabrication doit être d'au moins un jour")
+        if not isinstance(poids_kg, Decimal) or poids_kg <= 0:
+            raise ValueError("Un produit physique a un poids strictement positif")
+        self._delai_fabrication_jours = delai_fabrication_jours
+        self._poids_kg = poids_kg
+
+    @property
+    def poids_kg(self) -> Decimal:
+        return self._poids_kg
+
+    def delai_livraison_jours(self) -> int:
+        return self._delai_fabrication_jours + DELAI_EXPEDITION_JOURS
+
+
+class ProduitNumerique(Produit):
+    """Produit délivré sans poids ni délai d'expédition."""
+
+    @property
+    def poids_kg(self) -> Decimal:
+        return Decimal("0")
+
+    def delai_livraison_jours(self) -> int:
+        return 0

@@ -18,6 +18,7 @@ class Cooperative:
         self._nom = nom.strip()
         self._ville = ville.strip() if isinstance(ville, str) else ""
         self._produits: list[Produit] = []
+        self._skus: set[str] = set()
 
     @property
     def nom(self) -> str:
@@ -34,12 +35,14 @@ class Cooperative:
     def publier(self, produit: Produit) -> None:
         if produit.cooperative is not self:
             raise ValueError("Ce produit appartient à une autre coopérative")
-        if any(p.sku == produit.sku for p in self._produits):
+        if produit.sku in self._skus:
             raise ValueError(f"Le SKU {produit.sku} est déjà publié")
         self._produits.append(produit)
+        self._skus.add(produit.sku)
 
     def valeur_stock(self) -> Decimal:
-        return sum((p.prix * p.stock for p in self._produits), Decimal("0"))
+        """Valeur totale du stock de la coopérative, au prix de vente."""
+        return sum((p.valeur_stock() for p in self._produits), Decimal("0"))
 
     def __repr__(self) -> str:
         return f"Cooperative(nom={self._nom!r}, ville={self._ville!r})"
