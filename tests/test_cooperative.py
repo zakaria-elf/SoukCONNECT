@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 
 from soukconnect.cooperative import Cooperative
-from soukconnect.produit import Produit
+from soukconnect.produit import ProduitEnStock as Produit
 
 
 def test_cooperative_publication_et_valeur_stock():

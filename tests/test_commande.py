@@ -5,8 +5,9 @@ import pytest
 from soukconnect.client import Client
 from soukconnect.commande import TRANSITIONS, Commande, StatutCommande
 from soukconnect.exceptions import PanierVide, StockInsuffisant, TransitionInterdite
+from soukconnect.paiement import PaiementLivraison
 from soukconnect.panier import Panier
-from soukconnect.produit import Produit
+from soukconnect.produit import ProduitEnStock as Produit
 
 
 @pytest.fixture
@@ -75,7 +76,7 @@ def test_cycle_de_vie(contexte):
     _, p1, _, panier = contexte
     panier.ajouter(p1)
     commande = Commande.depuis_panier(panier)
-    commande.payer()
+    commande.payer(PaiementLivraison())
     commande.expedier()
     commande.livrer()
     assert commande.statut == StatutCommande.LIVREE

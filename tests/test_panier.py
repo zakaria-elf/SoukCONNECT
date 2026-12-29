@@ -2,83 +2,74 @@ from decimal import Decimal
 
 import pytest
 
-from soukconnect.client import Client
 from soukconnect.exceptions import QuantiteInvalide, StockInsuffisant
 from soukconnect.panier import Panier
-from soukconnect.produit import Produit
 
 
-@pytest.fixture
-def contexte():
-    client = Client("Youssef", "youssef@example.ma", "Casablanca")
-    produit = Produit("ARG-250", "Huile", Decimal("149.90"), 10)
-    return Panier(client), produit
+def test_ajouter_et_cumuler(youssef, huile):
+    panier = Panier(youssef)
+    panier.ajouter(huile, 2)
+    panier.ajouter(huile, 3)
+    assert panier.quantite_de(huile) == 5
 
 
-def test_ajouter_et_cumuler(contexte):
-    panier, p = contexte
-    panier.ajouter(p, 2)
-    panier.ajouter(p, 3)
-    assert panier.quantite_de(p) == 5
-
-
-def test_nombre_articles_et_sous_total(contexte):
-    panier, p = contexte
-    panier.ajouter(p, 2)
+def test_nombre_articles_et_sous_total(youssef, huile):
+    panier = Panier(youssef)
+    panier.ajouter(huile, 2)
     assert panier.nombre_articles() == 2
     assert panier.sous_total() == Decimal("299.80")
 
 
-def test_retirer_toute_la_ligne(contexte):
-    panier, p = contexte
-    panier.ajouter(p, 2)
-    panier.retirer(p)
+def test_retirer_toute_la_ligne(youssef, huile):
+    panier = Panier(youssef)
+    panier.ajouter(huile, 2)
+    panier.retirer(huile)
     assert panier.est_vide()
 
 
-def test_retirer_quantite(contexte):
-    panier, p = contexte
-    panier.ajouter(p, 5)
-    panier.retirer(p, 2)
-    assert panier.quantite_de(p) == 3
-    panier.retirer(p, 10)
+def test_retirer_quantite(youssef, huile):
+    panier = Panier(youssef)
+    panier.ajouter(huile, 5)
+    panier.retirer(huile, 2)
+    assert panier.quantite_de(huile) == 3
+    panier.retirer(huile, 10)
     assert panier.est_vide()
 
 
-def test_retirer_absent_leve_keyerror(contexte):
-    panier, p = contexte
+def test_retirer_absent_leve_keyerror(youssef, huile):
+    panier = Panier(youssef)
     with pytest.raises(KeyError):
-        panier.retirer(p)
+        panier.retirer(huile)
 
 
-def test_changer_quantite(contexte):
-    panier, p = contexte
-    panier.ajouter(p, 2)
-    panier.changer_quantite(p, 4)
-    assert panier.quantite_de(p) == 4
+def test_changer_quantite(youssef, huile):
+    panier = Panier(youssef)
+    panier.ajouter(huile, 2)
+    panier.changer_quantite(huile, 4)
+    assert panier.quantite_de(huile) == 4
 
 
-def test_ajouter_depasse_stock(contexte):
-    panier, p = contexte
-    panier.ajouter(p, 8)
+def test_ajouter_depasse_stock(youssef, huile):
+    panier = Panier(youssef)
+    panier.ajouter(huile, 8)
     with pytest.raises(StockInsuffisant):
-        panier.ajouter(p, 3)
+        panier.ajouter(huile, 13)
 
 
-def test_quantite_negative(contexte):
-    panier, p = contexte
+def test_quantite_negative(youssef, huile):
+    panier = Panier(youssef)
     with pytest.raises(QuantiteInvalide):
-        panier.ajouter(p, -1)
+        panier.ajouter(huile, -1)
 
 
-def test_panier_ne_reserve_pas(contexte):
-    panier, p = contexte
-    panier.ajouter(p, 4)
-    assert p.stock == 10
+def test_panier_ne_reserve_pas(youssef, huile):
+    panier = Panier(youssef)
+    panier.ajouter(huile, 4)
+    assert huile.stock == 20
 
 
-def test_vider(contexte):
-    panier, p = contexte
-    panier.ajouter(p)
+def test_vider(youssef, huile):
+    panier = Panier(youssef)
+    panier.ajouter(huile)
     panier.vider()
     assert panier.est_vide()
